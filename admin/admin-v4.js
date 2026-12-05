@@ -1433,7 +1433,7 @@ function startAdminDashboard() {
             <div>
               <p class="eyebrow">Store availability</p>
               <h2>Weekend availability</h2>
-              <p>Choose a weekend and turn off pickup, delivery, or both.</p>
+              <p>Choose a weekend and decide whether to accept pickup and delivery orders.</p>
             </div>
           </div>
 
@@ -1446,18 +1446,18 @@ function startAdminDashboard() {
 
             <label class="toggle-row">
               <span>
-                <strong>Pickup unavailable</strong>
-                <small>Customers cannot choose pickup for this weekend.</small>
+                <strong>Accept pickup orders</strong>
+                <small>Customers can choose pickup for this weekend.</small>
               </span>
-              <input name="pickup" type="checkbox">
+              <input name="pickup" type="checkbox" checked>
             </label>
 
             <label class="toggle-row">
               <span>
-                <strong>Delivery unavailable</strong>
-                <small>Customers cannot choose delivery for this weekend.</small>
+                <strong>Accept delivery orders</strong>
+                <small>Customers can choose delivery for this weekend.</small>
               </span>
-              <input name="delivery" type="checkbox">
+              <input name="delivery" type="checkbox" checked>
             </label>
 
             <button class="primary-button" type="submit">Save weekend availability</button>
@@ -1468,7 +1468,7 @@ function startAdminDashboard() {
           <div class="panel-header">
             <div>
               <p class="eyebrow">Upcoming changes</p>
-              <h2>Scheduled weekend closures</h2>
+              <h2>Scheduled weekend availability</h2>
             </div>
           </div>
 
@@ -1491,11 +1491,11 @@ function startAdminDashboard() {
                         <strong>${escapeHtml(label)}</strong>
                         <p class="order-muted" style="margin:4px 0 0;">${escapeHtml(blocked)} unavailable</p>
                       </div>
-                      <button class="danger-button small-button" type="button" data-remove-weekend="${escapeHtml(key)}">Remove</button>
+                      <button class="secondary-button small-button" type="button" data-remove-weekend="${escapeHtml(key)}">Restore default</button>
                     </div>
                   `;
                 }).join("")
-              : '<p class="order-muted">No weekend closures scheduled.</p>'
+              : '<p class="order-muted">All weekends use the default availability: pickup and delivery are open.</p>'
           }
         </div>
       `;
@@ -1510,12 +1510,8 @@ function startAdminDashboard() {
           return;
         }
 
-        const pickup = formData.get("pickup") === "on";
-        const delivery = formData.get("delivery") === "on";
-        if (!pickup && !delivery) {
-          showToast("Select pickup, delivery, or both.", "error");
-          return;
-        }
+        const pickupAvailable = formData.get("pickup") === "on";
+        const deliveryAvailable = formData.get("delivery") === "on";
 
         if (date.getDay() === 0) date.setDate(date.getDate() - 1);
         const key = [
@@ -1523,10 +1519,15 @@ function startAdminDashboard() {
           String(date.getMonth() + 1).padStart(2, "0"),
           String(date.getDate()).padStart(2, "0")
         ].join("-");
-        const nextClosures = {
-          ...(state.closedWeekends || {}),
-          [key]: { pickup, delivery }
-        };
+        const nextClosures = { ...(state.closedWeekends || {}) };
+        if (pickupAvailable && deliveryAvailable) {
+          delete nextClosures[key];
+        } else {
+          nextClosures[key] = {
+            pickup: !pickupAvailable,
+            delivery: !deliveryAvailable
+          };
+        }
 
         try {
           await setDoc(doc(db, "settings", "store"), {
@@ -2958,3 +2959,4 @@ function installOrderStyles() {
 
   document.head.appendChild(style);
 }
+
